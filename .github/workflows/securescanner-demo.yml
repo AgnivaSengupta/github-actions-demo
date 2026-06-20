@@ -1,0 +1,39 @@
+name: SecureScan Mock CI
+
+on:
+  pull_request:
+    branches: [ "main" ]
+
+# Crucial permissions for commenting and uploading security alerts
+permissions:
+  contents: write
+  pull-requests: write
+  security-events: write
+
+jobs:
+  run-mock-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Install Dependencies
+        run: pip install requests
+
+      - name: Run Mock Scanner
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python src/mock_scanner.py
+
+      - name: Upload SARIF Results
+        uses: github/codeql-action/upload-sarif@v3
+        if: always() # Uploads the SARIF even if the previous step exits with code 1
+        with:
+          sarif_file: results.sarif
